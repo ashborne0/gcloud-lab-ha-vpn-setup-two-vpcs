@@ -32,7 +32,7 @@ resource "google_compute_subnetwork" "vpc_demo_subnet1" {
 
 resource "google_compute_subnetwork" "vpc_demo_subnet2" {
     name          = "vpc-demo-subnet2"
-    ip_cidr_range = "10.1.1.0/24"
+    ip_cidr_range = "10.2.1.0/24"
     region        = "us-central1"
     network       = google_compute_network.vpc_demo.id
 }
@@ -59,6 +59,10 @@ resource "google_compute_firewall" "vpc_demo_allow_internal" {
   }
 
   source_ranges = ["10.0.0.0/8"]
+
+  # Traffic FROM VMs with "a" -> TO VMs with "b"
+  source_tags = [""]
+  target_tags = [""]
 }
 
 resource "google_compute_firewall" "vpc_demo_allow_ssh_icmp" {
@@ -70,6 +74,131 @@ resource "google_compute_firewall" "vpc_demo_allow_ssh_icmp" {
         ports    = ["22"]
     }
 
+    allow {
+        protocol = "icmp"
+    }
+
     source_ranges = ["0.0.0.0/0"]
+    
+    # Traffic FROM VMs with "a" -> TO VMs with "b"
+    source_tags = [""]
+    target_tags = [""]
 }
 
+# -----------------------------------------------------------------------------
+# VM - VPC-DEMO Instance 1
+# -----------------------------------------------------------------------------
+
+resource "google_compute_instance" "vpc_demo_instance1" {
+    name         = "vpc-demo-instance1" 
+    machine_type = "e2-medium"
+    zone         = var.zone
+
+    boot_disk {
+        initialize_params {
+            image = "debian-cloud/debian-12"
+        }
+    }
+
+    network_interface {
+        network    = google_compute_network.vpc_demo.id
+        subnetwork = google_compute_network.vpc_demo_subnet1.id
+    }
+
+    metadata_startup_script = file("${path.module}/../scripts/startup-app.sh")
+
+    // Optional
+    tags = [""]
+}
+
+# -----------------------------------------------------------------------------
+# VM - VPC-DEMO Instance 2
+# -----------------------------------------------------------------------------
+
+resource "google_compute_instance" "vpc_demo_instance2" {
+    name         = "vpc-demo-instance2" 
+    machine_type = "e2-medium"
+    zone         = var.zone
+
+    boot_disk {
+        initialize_params {
+            image = "debian-cloud/debian-12"
+        }
+    }
+
+    network_interface {
+        network    = google_compute_network.vpc_demo.id
+        subnetwork = google_compute_network.vpc_demo_subnet2.id
+    }
+
+    metadata_startup_script = file("${path.module}/../scripts/startup-app.sh")
+
+
+    // Optional
+    tags = [""]
+}
+
+
+# -----------------------------------------------------------------------------
+# VPC - on-prem
+# -----------------------------------------------------------------------------
+
+resource "google_compute_network" "on_prem" {
+    name                    = "on-prem"
+    auto_create_subnetworks = false
+}
+
+resource "google_compute_subnetwork" "on_prem_subnet1" {
+    name          = "on-prem-subnet1"
+    ip_cidr_range = "192.168.1.0/24"
+    region        = "us-central1"
+    network       = google_compute_network.on_prem.id
+}
+
+# -----------------------------------------------------------------------------
+# Firewall - ON-PREM
+# -----------------------------------------------------------------------------
+resource "google_compute_firewall" "on_prem_allow_internal" {
+  name    = "on-prem-allow-internal"
+  network = google_compute_network.on_prem.id
+
+  allow {
+    protocol = "tcp"
+    ports    = ["0-65535"]
+  }
+
+  allow {
+    protocol = "udp"
+    ports    = ["0-65535"]
+  }
+
+  allow {
+    protocol = "icmp"
+  }
+
+  source_ranges = ["10.0.0.0/8"]
+
+  # Traffic FROM VMs with "a" -> TO VMs with "b"
+  source_tags = [""]
+  target_tags = [""]
+}
+
+resource "google_compute_firewall" "on_prem_allow_ssh_icmp" {
+    name    = "on-prem-allow-ssh-icmp"
+    network = google_compute_network.on_prem.id
+
+    allow {
+        protocol = "tcp"
+        ports    = ["22"]
+    }
+
+    allow {
+        protocol = "icmp"
+    }
+
+    source_ranges = ["0.0.0.0/0"]
+    
+    # Traffic FROM VMs with "a" -> TO VMs with "b"
+    source_tags = [""]
+    target_tags = [""]
+}
