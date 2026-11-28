@@ -275,6 +275,44 @@ resource "google_compute_vpn_tunnel" "vpn_demo_tunnel1" {
     ike_version           = 2
 }
 
+// VPN-ROUTER-INTERFACE
+resource "google_compute_router_interface" "if_tunnel0_to_on_prem" {
+    name        = "if-tunnel0-to-on-prem"
+    router      = google_compute_router.vpc_demo_router1.name
+    region      = var.region
+    ip_range    = "169.254.0.1/30"
+    vpn_tunnel  = google_compute_vpn_tunnel.vpn_demo_tunnel0.name
+}
+
+resource "google_compute_router_interface" "if_tunnel1_to_on_prem" {
+    name        = "if-tunnel1-to-on-prem"
+    router      = google_compute_router.vpc_demo_router1.name
+    region      = var.region
+    ip_range    = "169.254.1.1/30"
+    vpn_tunnel  = google_compute_vpn_tunnel.vpn_demo_tunnel1.name
+}
+
+
+// VPN-ROUTER-BGP_PEER
+resource "google_compute_router_peer" "bgp_on_prem_tunnel0" {
+    name            = "bgp-on-prem-tunnel0"
+    router          = google_compute_router.vpc_demo_router1.name
+    region          = var.region
+    interface       = google_compute_router_interface.if_tunnel0_to_on_prem.na
+    peer_ip_address = 169.254.0.2
+    peer_asn        = 65002
+}
+
+resource "google_compute_router_peer" "bgp_on_prem_tunnel1" {
+    name            = "bgp-on-prem-tunnel1"
+    router          = google_compute_router.vpc_demo_router1.name
+    region          = var.region
+    interface       = google_compute_router_interface.if_tunnel0_to_on_prem.na
+    peer_ip_address = 169.254.1.2
+    peer_asn        = 65002
+}
+
+
 # -----------------------------------------------------------------------------
 # HA-VPN - ON-PREM
 # -----------------------------------------------------------------------------
