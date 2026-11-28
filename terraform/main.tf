@@ -202,3 +202,40 @@ resource "google_compute_firewall" "on_prem_allow_ssh_icmp" {
     source_tags = [""]
     target_tags = [""]
 }
+
+# -----------------------------------------------------------------------------
+# VM - ON-PREM Instance 1
+# -----------------------------------------------------------------------------
+
+resource "google_compute_instance" "on_prem_instance1" {
+    name         = "on-prem-instance1" 
+    machine_type = "e2-medium"
+    zone         = var.zone
+
+    boot_disk {
+        initialize_params {
+            image = "debian-cloud/debian-12"
+        }
+    }
+
+    network_interface {
+        network    = google_compute_network.on_prem.id
+        subnetwork = google_compute_network.on_prem_subnet1.id
+    }
+
+    metadata_startup_script = file("${path.module}/../scripts/startup-app.sh")
+
+
+    // Optional
+    tags = [""]
+}
+
+# -----------------------------------------------------------------------------
+# HA-VPN - VPC-DEMO
+# -----------------------------------------------------------------------------
+
+resource "google_compute_ha_vpn_gateway" "vpc_demo_vpn_gw1" {
+    name    = "vpc-demo-vpn-gw1"
+    network = google_compute_network.vpc_demo.id
+    region  = var.region
+}
