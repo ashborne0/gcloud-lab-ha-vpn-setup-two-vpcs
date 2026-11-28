@@ -14,3 +14,8 @@ variable "zone" {
   type        = string
   default     = "us-central1-a"
 }
+
+variable "shared_secret" {
+  type        = string
+  sensitive   = true
+}

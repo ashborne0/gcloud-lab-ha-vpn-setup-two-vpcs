@@ -234,8 +234,88 @@ resource "google_compute_instance" "on_prem_instance1" {
 # HA-VPN - VPC-DEMO
 # -----------------------------------------------------------------------------
 
+// VPN-GATEWAYS
 resource "google_compute_ha_vpn_gateway" "vpc_demo_vpn_gw1" {
     name    = "vpc-demo-vpn-gw1"
     network = google_compute_network.vpc_demo.id
     region  = var.region
+}
+
+// VPN-ROUTERS
+resource "google_compute_router" "vpc_demo_router1" {
+    name    = "vpc-demo-router1"
+    region  = var.region
+    network = google_compute_network.vpc_demo.id
+
+    bgp {
+        asn = 65001
+    }
+}
+
+// VPN-TUNNELS
+resource "google_compute_vpn_tunnel" "vpn_demo_tunnel0" {
+    name                  = "vpc-demo-tunnel0"
+    region                = var.region
+    vpn_gateway           = google_compute_ha_vpn_gateway.vpc_demo_vpn_gw1.id
+    peer_gcp_gateway      = google_compute_ha_vpn_gateway.on_prem_vpn_gw1.id
+    vpn_gateway_interface = 0
+    shared_secret         = var.shared_secret
+    router                = google_compute_router.vpc_demo_router1.id
+    ike_version           = 2
+}
+
+resource "google_compute_vpn_tunnel" "vpn_demo_tunnel1" {
+    name                  = "vpc-demo-tunnel1"
+    region                = var.region
+    vpn_gateway           = google_compute_ha_vpn_gateway.vpc_demo_vpn_gw1.id
+    peer_gcp_gateway      = google_compute_ha_vpn_gateway.on_prem_vpn_gw1.id
+    vpn_gateway_interface = 1
+    shared_secret         = var.shared_secret
+    router                = google_compute_router.vpc_demo_router1.id
+    ike_version           = 2
+}
+
+# -----------------------------------------------------------------------------
+# HA-VPN - ON-PREM
+# -----------------------------------------------------------------------------
+
+// VPN-GATEWAYS
+resource "google_compute_ha_vpn_gateway" "on_prem_vpn_gw1" {
+    name    = "on-prem-vpn-gw1"
+    network = google_compute_network.on_prem.id
+    region  = var.region
+}
+
+// VPN-ROUTERS
+resource "google_compute_router" "on_prem_router1" {
+    name    = "on-prem-router1"
+    region  = var.region
+    network = google_compute_network.on_prem.id
+
+    bgp {
+        asn = 65001
+    }
+}
+
+// VPN-TUNNELS
+resource "google_compute_vpn_tunnel" "on_prem_tunnel0" {
+    name                  = "on-prem-tunnel0"
+    region                = var.region
+    vpn_gateway           = google_compute_ha_vpn_gateway.on_prem_vpn_gw1.id
+    peer_gcp_gateway      = google_compute_ha_vpn_gateway.vpc_demo_vpn_gw1.id
+    vpn_gateway_interface = 0
+    shared_secret         = var.shared_secret
+    router                = google_compute_router.on_prem_router1.id
+    ike_version           = 2
+}
+
+resource "google_compute_vpn_tunnel" "on_prem_tunnel1" {
+    name                  = "on-prem-tunnel1"
+    region                = var.region
+    vpn_gateway           = google_compute_ha_vpn_gateway.on_prem_vpn_gw1.id
+    peer_gcp_gateway      = google_compute_ha_vpn_gateway.vpc_demo_vpn_gw1.id
+    vpn_gateway_interface = 1
+    shared_secret         = var.shared_secret
+    router                = google_compute_router.on_prem_router1.id
+    ike_version           = 2
 }
